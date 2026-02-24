@@ -6,15 +6,45 @@ import matplotlib
 from matplotlib.animation import FuncAnimation
 import matplotlib.patches as mpatches 
 import matplotlib.patheffects as PathEffects
+from pathlib import Path
+import argparse
+import yaml
 
 plt.rcParams.update({'font.size': 28})
 plt.rcParams["font.family"] = "Franklin Gothic Medium"
 plt.rcParams['font.weight'] = 'bold'
 plt.rcParams['text.color'] = 'paleturquoise'
 
-Movies = ['The Theory of Everything', 'Moneyball', 'American Psycho', 'Inglorious Basterds', 
-'Marriage Story', 'When Harry Met Sally', 'Ladybird', 'Ray', 'Ferris Buellers Day Off',
-'American Beauty', 'Reservoir Dogs', 'Nightcrawler', 'The Machinist', 'About Time']
+def load_movies(file_name: str = 'movies.yaml'):
+    movie_file = Path(file_name)
+    if not movie_file.is_absolute():
+        movie_file = Path(__file__).with_name(file_name)
+
+    with movie_file.open('r', encoding='utf-8') as file:
+        data = yaml.safe_load(file) or {}
+
+    movies = data.get('Movies', data.get('movies'))
+    if not isinstance(movies, list) or not movies:
+        raise ValueError(f"{movie_file.name} must contain a non-empty 'Movies' list")
+
+    if not all(isinstance(movie, str) and movie.strip() for movie in movies):
+        raise ValueError(f"{movie_file.name} contains invalid movie entries")
+
+    return movies
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description='Pick a movie from a YAML file')
+    parser.add_argument(
+        '--movies-file',
+        default='movies.yaml',
+        help='Path to YAML file containing a Movies list (default: movies.yaml)',
+    )
+    return parser.parse_args()
+
+
+args = parse_args()
+Movies = load_movies(args.movies_file)
 
 N_Movies = len(Movies) 
 
@@ -24,7 +54,7 @@ N_Steps = 5*Random_Num
 
 #angle values
 theta = np.linspace(0,Random_Num,N_Steps)
-final = np.full(400, Random_Num, dtype=np.int)
+final = np.full(400, Random_Num, dtype=int)
 theta = np.concatenate((theta,final))
 
 
